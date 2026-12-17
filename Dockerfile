@@ -11,7 +11,7 @@ RUN sed -i "s#<url-pattern>/[*]</url-pattern>#<url-pattern>\${URLPATTERN}</url-p
 
 FROM docker.io/library/tomcat:11-jre25-temurin-noble@sha256:df9e08b459b7cb8bc9a98820f5a61cb8e88686c0af20f12716fe3f8dc2b72512 AS tomcat-dist
 
-FROM docker.io/library/amazoncorretto:25@sha256:324cf738c3f43ed5131f46b55c74c802894f52f915523a7c672efb1e419e30c6
+FROM docker.io/library/amazoncorretto:27@sha256:658f58c36a91b8f81a6867356048b360c59cbd8242d6a0e8f0ed2974d4db0ee2
 LABEL maintainer="Michael Büchner <m.buechner@dnb.de>"
 
 # The pinned Corretto base predates the Amazon Linux expat security update.
