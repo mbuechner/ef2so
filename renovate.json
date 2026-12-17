@@ -6,6 +6,7 @@
       "matchManagers": ["maven"],
       "matchUpdateTypes": ["patch"],
       "groupName": "Maven patches",
+      "groupSlug": "maven-patches",
       "automerge": true
     }
   ]
