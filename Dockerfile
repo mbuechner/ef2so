@@ -14,6 +14,9 @@ FROM docker.io/library/tomcat:11-jre25-temurin-noble@sha256:df9e08b459b7cb8bc9a9
 FROM docker.io/library/amazoncorretto:25@sha256:324cf738c3f43ed5131f46b55c74c802894f52f915523a7c672efb1e419e30c6
 LABEL maintainer="Michael Büchner <m.buechner@dnb.de>"
 
+# The pinned Corretto base predates the Amazon Linux expat security update.
+RUN dnf --releasever=2023.12.20261215 -y upgrade expat && dnf clean all
+
 ENV CATALINA_HOME=/opt/tomcat
 WORKDIR /opt/tomcat
 
