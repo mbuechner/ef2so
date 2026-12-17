@@ -41,7 +41,7 @@
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <project.build.outputTimestamp>1980-01-01T00:00:02Z</project.build.outputTimestamp>
         <jersey.version>4.0.3</jersey.version>
-        <metafacture.version>9.0.0</metafacture.version>
+        <metafacture.version>9.1.0</metafacture.version>
         <brotli4j.version>1.24.0</brotli4j.version>
         <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
         <sonar.projectKey>mbuechner_ef2so</sonar.projectKey>
