@@ -1,4 +1,4 @@
-FROM docker.io/library/maven:3-amazoncorretto-25@sha256:268b61031df9f2df64eca05a16bba56daae015ee976f3c5baa469db7d682536c AS build
+FROM docker.io/library/maven:3-amazoncorretto-25@sha256:0c2af2466c5316da4fc2998554fbe4fc0b026f442b8fd32f00446f38fba3579d AS build
 
 WORKDIR /build
 COPY pom.xml .
