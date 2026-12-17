@@ -63,7 +63,7 @@ For traffic behind a reverse proxy, set `EF2SO_TRUSTED_PROXY_REGEX` to match onl
 
 ## Container releases
 
-[Renovate](renovate.json) tracks the three Dockerfile bases and `pom.xml` (no lockfile). Base digests and Docker or Maven patches qualify for auto-merge after `build` and `ef2so / checks` pass against current `master`. [Major upgrades](https://github.com/mbuechner/ef2so/pull/10) require review. These PRs used the self-hosted CLI 45.39.2. Run `renovate mbuechner/ef2so` on an authenticated runner for future updates.
+[Renovate](renovate.json) tracks the three Dockerfile bases and `pom.xml` (no lockfile). Base digests and Docker or Maven patches qualify for auto-merge after `build` and `ef2so / checks` pass against the current `master`. [Minor](https://github.com/mbuechner/ef2so/pull/13) and [major](https://github.com/mbuechner/ef2so/pull/10) upgrades require review. The initial PRs used the self-hosted CLI 45.39.2 (`renovate mbuechner/ef2so`). The Renovate App now checks the repository.
 
 [Digestwerk](.github/workflows/ef2so.yml) publishes `ef2so-<sha>` for each root-context commit, including documentation changes. It builds `candidate-<sha>` from the release and rescans the same digest daily at 08:17 Berlin time. Trivy blocks every CRITICAL and fixable HIGH finding. After HTTP 200 on `/ready`, Cosign signs and verifies the image and CycloneDX attestation before `:verified` moves. Check the run summary for holds even on green runs. The old `ghcr.io/mbuechner/ef2so:latest` and `:tagged` tags are no longer maintained.
 
