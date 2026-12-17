@@ -1,0 +1,41 @@
+name: EF2SO delivery
+on:
+  pull_request:
+    branches: [master]
+  merge_group:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '17 8 * * *'
+      timezone: Europe/Berlin
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Optional historical sha256 digest to scan without publishing
+        type: string
+        required: false
+
+permissions: {}
+jobs:
+  ef2so:
+    name: ef2so
+    uses: mbuechner/digestwerk/.github/workflows/delivery.yml@56b281c21174a277294ab227e365f2c596605792
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      issues: write
+    with:
+      service: ef2so
+      context: .
+      # Use the same Corretto 25 builder on PRs and releases.
+      test_command: |
+        builder=$(awk '$1 == "FROM" && $4 == "build" { print $2 }' Dockerfile)
+        docker run --rm --platform linux/amd64 -v "$PWD:/build" -w /build "$builder" mvn -B -ntp clean verify
+      port: 8080
+      ready_path: /ready
+      app_purl: 'pkg:maven/tools.jackson.core/jackson-core@'
+      audit_digest: ${{ inputs.digest || '' }}
+      registry_only: ${{ vars.DIGESTWERK_REGISTRY_ONLY != 'false' }}
+    secrets:
+      OPENSHIFT_KUBECONFIG: ${{ secrets.EF2SO_OPENSHIFT_KUBECONFIG }}

@@ -1,4 +1,4 @@
-![Java CI with Maven](https://github.com/mbuechner/ef2so/workflows/Java%20CI%20with%20Maven/badge.svg) ![Docker](https://github.com/mbuechner/ef2so/workflows/Docker/badge.svg)
+![Java CI with Maven](https://github.com/mbuechner/ef2so/workflows/Java%20CI%20with%20Maven/badge.svg) [![EF2SO delivery](https://github.com/mbuechner/ef2so/actions/workflows/ef2so.yml/badge.svg)](https://github.com/mbuechner/ef2so/actions/workflows/ef2so.yml)
 # EF2SO - An Entity Facts-To-Schema.org Converter
 This is an on-demand [Entity Facts](http://www.dnb.de/entityfacts) (EF) to [Schema.org](https://schema.org/) Converter. That means, that the transformation work will be done in the moment of access! URL schema is `http://www.example.org/yourpath/{GND-IDN}`.
 
@@ -28,10 +28,11 @@ GitHub Actions builds and publishes the [Maven project reports](https://mbuechne
 # Docker
 
 ```sh
-docker run --rm -p 8080:8080 ghcr.io/mbuechner/ef2so:latest
+docker build --platform linux/amd64 -t ef2so .
+docker run --rm --read-only --cap-drop=ALL -p 127.0.0.1:8080:8080 ef2so
 ```
 
-EF2SO serves `http://localhost:8080/118540238`. For a prefix, pass `--env "URLPATTERN=/foo/bar/*"` to serve it at `http://localhost:8080/foo/bar/118540238`. The image runs Tomcat on port 8080 as UID 1001 in group 0, which supports OpenShift's assigned UIDs. Use `docker build --pull -t ef2so .` for a local build with the current Tomcat 11 and Corretto 25 base images.
+EF2SO serves `http://localhost:8080/118540238`. After the processor pool starts, `curl -fsS http://localhost:8080/ready` returns HTTP 200 without contacting Entity Facts. `OPTIONS /` still returns 200 and `GET /` returns 400 for a missing IDN. With `--env "URLPATTERN=/foo/bar/*"`, prefix both the IDN and readiness paths with `/foo/bar`. Tomcat runs as UID 1001 or an assigned UID in group 0. Mount writable volumes at `/opt/tomcat/{logs,temp,work}` on OpenShift.
 
 ## Logging
 
@@ -61,13 +62,17 @@ For traffic behind a reverse proxy, set `EF2SO_TRUSTED_PROXY_REGEX` to match onl
 
 ## Container releases
 
-- **Release.** Publish a stable `v*` release from a commit containing the [Docker workflow](.github/workflows/docker-publish.yml). The publisher runs on `master` and builds `linux/amd64` from the tagged source and Dockerfile.
-- **Daily at 08:17 Berlin time.** A changed Git SHA, changed base digest or missing version tag triggers a rebuild. Otherwise, the published digest gets a fresh scan.
-- **Promote.** HTTP, image and optional SBOM checks gate Cosign signing and version tagging. Fixable High or Critical CVEs block promotion. The maintained release also gets `latest` and `tagged`.
+[Renovate](renovate.json) maintains all three base digests and Maven versions in `pom.xml` (no lockfile). Docker digests and patches and Maven patches can merge after `build` and `ef2so / checks` pass. Major upgrades require review.
 
-The latest stable release is maintained by default. Set `CONTAINER_RELEASE_TAG` to pin that choice, or use **Actions → Docker → Run workflow** on `master` with a `release_tag` for a one-off run.
+The [Digestwerk caller](.github/workflows/ef2so.yml) publishes `ef2so-<commit>` from `master` and builds `ghcr.io/mbuechner/ef2so/ef2so:candidate-<commit>` from that Git release. The daily run at 08:17 Berlin time reuses the candidate. Syft must find Maven and RPM packages. Trivy blocks every CRITICAL and fixable HIGH finding. After the HTTP probe, Cosign signs and verifies the image and CycloneDX attestation before `:verified` moves. Check the job summary and incident issue for holds, even on a green run.
 
-Grant Actions write access to the GHCR package. The probe defaults to `OPTIONS /` on port 8080. Configure it with `CONTAINER_HTTP_{METHOD,PATH,STATUS}` and pass container environment variables via `CONTAINER_ENV`.
+```sh
+gh workflow run ef2so.yml --ref master                     # reconcile the maintained release
+gh workflow run ef2so.yml --ref master -f digest="$digest" # historical scan only
+gh run download "$run" -p 'evidence-ef2so-*'
+```
+
+Registry-only delivery is the default. Keep `DIGESTWERK_REGISTRY_ONLY` enabled until a test namespace and its scoped `EF2SO_OPENSHIFT_KUBECONFIG` are approved. [OpenShift setup](https://github.com/mbuechner/digestwerk/blob/56b281c21174a277294ab227e365f2c596605792/openshift/README.md) uses service `ef2so`, port 8080 and path `/ready`.
 
 # How to use it on your website?
 See [Google's documentation](https://developers.google.com/search/docs/guides/intro-structured-data). It's better to dynamically inject the Schema.org-JSON-LD, than waiting for the service. Google does support that! It's basically:

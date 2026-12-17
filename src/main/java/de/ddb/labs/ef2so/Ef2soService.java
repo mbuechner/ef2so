@@ -67,6 +67,13 @@ public class Ef2soService {
         return error(servletRequest, Response.Status.BAD_REQUEST, "missing_idn", "No IDN passed");
     }
 
+    // ApplicationStartupListener initializes and validates the mapping before Jersey serves requests.
+    @GET
+    @Path("ready")
+    public Response ready() {
+        return Response.ok().build();
+    }
+
     /**
      * @param request the current request, used to evaluate cache preconditions
      * @param servletRequest the servlet request, used to report failures to the access log

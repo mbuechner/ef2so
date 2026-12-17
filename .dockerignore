@@ -1,0 +1,5 @@
+*
+!pom.xml
+!src/
+!docker/logging.properties
+!setenv.sh
