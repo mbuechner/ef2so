@@ -1,0 +1,24 @@
+{
+  "healthy": "sha256:647e230f52cc7a52acc6b2b2c0dfaa5b47de7e961b3ae8a8cafebad5e1fbfeaa",
+  "blocked": "sha256:8a2e99484e6222ba898003388fc0206423293bb967398f6c2ae41d333a8624eb",
+  "scans": [
+    "2026-12-17T14:31:36.2336284+01:00",
+    "2026-12-17T14:31:40.1978241+01:00"
+  ],
+  "rollingDuringBlock": [
+    "sha256:647e230f52cc7a52acc6b2b2c0dfaa5b47de7e961b3ae8a8cafebad5e1fbfeaa",
+    "sha256:647e230f52cc7a52acc6b2b2c0dfaa5b47de7e961b3ae8a8cafebad5e1fbfeaa"
+  ],
+  "incidentsDuringBlock": 1,
+  "attempts": [
+    "sha256:647e230f52cc7a52acc6b2b2c0dfaa5b47de7e961b3ae8a8cafebad5e1fbfeaa",
+    "sha256:673efe7bfe8519bfb622d16c692ef7ccf887e7732dcf652d81f5434b530737f9",
+    "sha256:647e230f52cc7a52acc6b2b2c0dfaa5b47de7e961b3ae8a8cafebad5e1fbfeaa"
+  ],
+  "withdrawn": "sha256:673efe7bfe8519bfb622d16c692ef7ccf887e7732dcf652d81f5434b530737f9",
+  "restored": "sha256:647e230f52cc7a52acc6b2b2c0dfaa5b47de7e961b3ae8a8cafebad5e1fbfeaa",
+  "imageID": "sha256:1bcea0e5f14728d2b2c9d97a8c745ee7a0613768921714b8cffa488ced51d686",
+  "ready": 200,
+  "failedProbe": 400,
+  "pod": "bf22632bea488229379707b2dffd5a7a40927b51561fe51058a926e8a9a2bfc3"
+}

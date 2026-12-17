@@ -28,11 +28,12 @@ GitHub Actions builds and publishes the [Maven project reports](https://mbuechne
 # Docker
 
 ```sh
-docker build --platform linux/amd64 -t ef2so .
-docker run --rm --read-only --cap-drop=ALL -p 127.0.0.1:8080:8080 ef2so
+docker run --rm --read-only --cap-drop=ALL -p 127.0.0.1:8080:8080 ghcr.io/mbuechner/ef2so/ef2so:verified
 ```
 
-EF2SO serves `http://localhost:8080/118540238`. After the processor pool starts, `curl -fsS http://localhost:8080/ready` returns HTTP 200 without contacting Entity Facts. `OPTIONS /` still returns 200 and `GET /` returns 400 for a missing IDN. With `--env "URLPATTERN=/foo/bar/*"`, prefix both the IDN and readiness paths with `/foo/bar`. Tomcat runs as UID 1001 or an assigned UID in group 0. Mount writable volumes at `/opt/tomcat/{logs,temp,work}` on OpenShift.
+Build locally with `docker build --platform linux/amd64 -t ef2so .`. Tomcat runs as UID 1001 or an assigned UID in group 0. Mount writable volumes at `/opt/tomcat/{logs,temp,work}` on OpenShift.
+
+EF2SO serves `http://localhost:8080/118540238`. After the processor pool starts, `curl -fsS http://localhost:8080/ready` returns HTTP 200 without contacting Entity Facts. `OPTIONS /` still returns 200 and `GET /` returns 400 for a missing IDN. With `--env "URLPATTERN=/foo/bar/*"`, prefix both the IDN and readiness paths with `/foo/bar`.
 
 ## Logging
 
@@ -62,17 +63,43 @@ For traffic behind a reverse proxy, set `EF2SO_TRUSTED_PROXY_REGEX` to match onl
 
 ## Container releases
 
-[Renovate](renovate.json) maintains all three base digests and Maven versions in `pom.xml` (no lockfile). Docker digests and patches and Maven patches can merge after `build` and `ef2so / checks` pass. Major upgrades require review.
+[Renovate](renovate.json) tracks the three Dockerfile bases and `pom.xml` (no lockfile). Base digests and Docker or Maven patches qualify for auto-merge after `build` and `ef2so / checks` pass against current `master`. [Major upgrades](https://github.com/mbuechner/ef2so/pull/10) require review. These PRs used the self-hosted CLI 45.39.2. Run `renovate mbuechner/ef2so` on an authenticated runner for future updates.
 
-The [Digestwerk caller](.github/workflows/ef2so.yml) publishes `ef2so-<commit>` from `master` and builds `ghcr.io/mbuechner/ef2so/ef2so:candidate-<commit>` from that Git release. The daily run at 08:17 Berlin time reuses the candidate. Syft must find Maven and RPM packages. Trivy blocks every CRITICAL and fixable HIGH finding. After the HTTP probe, Cosign signs and verifies the image and CycloneDX attestation before `:verified` moves. Check the job summary and incident issue for holds, even on a green run.
+[Digestwerk](.github/workflows/ef2so.yml) publishes `ef2so-<sha>` for each root-context commit, including documentation changes. It builds `candidate-<sha>` from the release and rescans the same digest daily at 08:17 Berlin time. Trivy blocks every CRITICAL and fixable HIGH finding. After HTTP 200 on `/ready`, Cosign signs and verifies the image and CycloneDX attestation before `:verified` moves. Check the run summary for holds even on green runs. The old `ghcr.io/mbuechner/ef2so:latest` and `:tagged` tags are no longer maintained.
 
-```sh
-gh workflow run ef2so.yml --ref master                     # reconcile the maintained release
-gh workflow run ef2so.yml --ref master -f digest="$digest" # historical scan only
-gh run download "$run" -p 'evidence-ef2so-*'
+### Delivery evidence · 17 December 2026
+
+| Change | Observed result |
+|---|---|
+| [Initial scan](https://github.com/mbuechner/ef2so/actions/runs/50060994574) and [repeat](https://github.com/mbuechner/ef2so/actions/runs/50061312371) | Same `8a2e9948…`, 14 fixable HIGH findings, [one issue](https://github.com/mbuechner/ef2so/issues/6), no comments. [Updating expat to 2.11.0](https://github.com/mbuechner/ef2so/actions/runs/50061830343) cleared the hold. |
+| [Maven base digest only](https://github.com/mbuechner/ef2so/pull/7) | `268b6103…` → `0c2af246…` triggered [one build](https://github.com/mbuechner/ef2so/actions/runs/50062480950). [Rescan](https://github.com/mbuechner/ef2so/actions/runs/50063426301) reused `673efe7b…` with zero builds. |
+| [Renovate #9](https://github.com/mbuechner/ef2so/pull/9) → [Git release](https://github.com/mbuechner/ef2so/releases/tag/ef2so-d56bdb2499b56791feb80ccb2d12372d8d1d3e25) → [verified image](https://github.com/mbuechner/ef2so/actions/runs/50063751842) | Jackson Core 3.3.1 and 2.23.1, Logback 1.6.9. Syft found 76 Maven and 144 RPM packages in CycloneDX 1.7. Trivy reported seven MEDIUM findings and no blockers. |
+| [Podman replay](proof/rollout.json) | Two blocked scans created one simulated issue and kept local `rolling` on `647e230f…`. Probing `GET /` deliberately failed with 400. Rollback restored HTTP 200 on `/ready` and the pod's `imageID` (`1bcea0e5…`). A retry skipped the withdrawn digest. |
+
+```bash
+digest=sha256:647e230f52cc7a52acc6b2b2c0dfaa5b47de7e961b3ae8a8cafebad5e1fbfeaa
+image=ghcr.io/mbuechner/ef2so/ef2so@$digest
+signer=https://github.com/mbuechner/digestwerk/.github/workflows/delivery.yml@56b281c21174a277294ab227e365f2c596605792
+identity=(--certificate-identity "$signer" --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          --certificate-github-workflow-repository mbuechner/ef2so)
+cosign verify "${identity[@]}" "$image"
+cosign verify-attestation "${identity[@]}" --type cyclonedx "$image" >/dev/null
+gh run download 50063751842 -p 'evidence-ef2so-*' -D target/evidence  # retained for 30 days
+gh workflow run ef2so.yml --ref master                             # maintained release
+gh workflow run ef2so.yml --ref master -f digest="$digest"          # historical scan only
 ```
 
-Registry-only delivery is the default. Keep `DIGESTWERK_REGISTRY_ONLY` enabled until a test namespace and its scoped `EF2SO_OPENSHIFT_KUBECONFIG` are approved. [OpenShift setup](https://github.com/mbuechner/digestwerk/blob/56b281c21174a277294ab227e365f2c596605792/openshift/README.md) uses service `ef2so`, port 8080 and path `/ready`.
+Replay the two failures with Python 3.10+, Podman on linux/amd64, regctl, Trivy and Cosign 3. The [test](proof/rollout.py) uses current advisories and writes tags only in a disposable local registry.
+
+```bash
+git clone https://github.com/mbuechner/digestwerk.git target/digestwerk
+git -C target/digestwerk checkout "${signer##*@}"
+PYTHONPATH=target/digestwerk python3 proof/rollout.py "$digest" \
+  sha256:8a2e99484e6222ba898003388fc0206423293bb967398f6c2ae41d333a8624eb \
+  sha256:673efe7bfe8519bfb622d16c692ef7ccf887e7732dcf652d81f5434b530737f9
+```
+
+No approved namespace was available. `DIGESTWERK_REGISTRY_ONLY=true` leaves live `rolling`, ImageStream import, Deployment readiness and rollback with OpenShift pod `imageID` untested. For a future [test namespace](https://github.com/mbuechner/digestwerk/blob/56b281c21174a277294ab227e365f2c596605792/openshift/README.md), use service `ef2so`, port 8080, `/ready` and the scoped `EF2SO_OPENSHIFT_KUBECONFIG` secret.
 
 # How to use it on your website?
 See [Google's documentation](https://developers.google.com/search/docs/guides/intro-structured-data). It's better to dynamically inject the Schema.org-JSON-LD, than waiting for the service. Google does support that! It's basically:
